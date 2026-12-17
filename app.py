@@ -4,156 +4,121 @@ import time
 import streamlit as st
 
 st.set_page_config(
-    page_title="Amigo Secreto - Noël 2026", page_icon="🎁", layout="centered"
+    page_title="Amigo Secreto - Noël 2026",
+    page_icon="🎁",
+    layout="centered",
 )
+
+PARTICIPANTS = [
+    "madame_saw",
+    "loudo",
+    "brouno",
+    "patosse",
+    "annesoso",
+    "toineteck",
+    "martincito",
+    "zele_zele",
+    "la_mama",
+    "ougo",
+]
+
+EMOJIS = {
+    "madame_saw": "🤶",
+    "loudo": "🧔",
+    "brouno": "🎅",
+    "patosse": "🕶️",
+    "annesoso": "🎄",
+    "toineteck": "⛄",
+    "martincito": "🧝",
+    "zele_zele": "✨",
+    "la_mama": "🎁",
+    "ougo": "🔔",
+}
+
+PHOTOS_DIR = "photos"
+ACCUEIL_PATH = os.path.join(PHOTOS_DIR, "accueil.jpg")
 
 # --- STYLE VISUEL DE NOËL ---
 st.markdown(
     """
     <style>
-    .main {
-        background-color: #fcf8f2;
-    }
-    .card {
-        padding: 20px;
-        border-radius: 15px;
-        background-color: white;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        text-align: center;
-        margin-bottom: 20px;
-        border: 2px solid #e63946;
-    }
-    .festive-title {
-        color: #b71c1c;
-        font-family: 'Arial Black', sans-serif;
-        text-align: center;
-    }
-    .dest-card {
-        background: linear-gradient(135deg, #1b4332, #2d6a4f);
-        color: white;
-        padding: 25px;
-        border-radius: 20px;
-        box-shadow: 0 8px 25px rgba(27, 67, 50, 0.4);
-        text-align: center;
-        border: 3px solid #f4a261;
-        margin-top: 20px;
-    }
+        .main {
+            background-color: #fcf8f2;
+        }
+        .stButton > button {
+            background-color: #c62828;
+            color: white;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            padding: 0.6rem 1.2rem;
+        }
+        .stButton > button:hover {
+            background-color: #a81c1c;
+            color: white;
+        }
+        .resultat-box {
+            padding: 20px;
+            border-radius: 15px;
+            background-color: #ffffff;
+            border: 2px solid #2e7d32;
+            text-align: center;
+            margin-top: 16px;
+        }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# --- CONFIGURATION ---
-TITRE = "🎁 Amigo Secreto – Noël 2026"
-EVENEMENT = "noel-2026"  # Changer cette valeur pour un nouveau tirage (ex: "nouvel-an-2027")
 
-# Association prénom -> nom de fichier dans le dossier photos/ (.jpg, .png ou .gif)
-PARTICIPANTS_INFOS = {
-    "Madame Saw": {"file": "madame_saw.jpg", "emoji": "🤶"},
-    "Loudo": {"file": "loudo.jpg", "emoji": "🧔"},
-    "Brouno": {"file": "brouno.jpg", "emoji": "🎄"},
-    "Patosse": {"file": "patosse.jpg", "emoji": "🎅"},
-    "AnneSoSo": {"file": "annesoso.jpg", "emoji": "✨"},
-    "Toineteck": {"file": "toineteck.jpg", "emoji": "🎁"},
-    "Martincito": {"file": "martincito.jpg", "emoji": "⛄"},
-    "Zèle-Zèle": {"file": "zele_zele.jpg", "emoji": "🦌"},
-    "La Mama": {"file": "la_mama.jpg", "emoji": "🍪"},
-    "Ougo": {"file": "ougo.jpg", "emoji": "🌟"},
-}
-
-PARTICIPANTS = list(PARTICIPANTS_INFOS.keys())
+def generer_tirage(participants: list[str], seed: int = 2026) -> dict[str, str]:
+    """Génère une attribution circulaire/dérangement déterministe pour tous les participants."""
+    rng = random.Random(seed)
+    ordre = participants.copy()
+    rng.shuffle(ordre)
+    return {ordre[i]: ordre[(i + 1) % len(ordre)] for i in range(len(ordre))}
 
 
-def generer_tirage(noms, graine):
-    """Génère un tirage circulaire déterministe sans auto-attribution ni doublon."""
-    rng = random.Random(graine)
-    liste_melangee = noms.copy()
-    rng.shuffle(liste_melangee)
-    return {
-        liste_melangee[i]: liste_melangee[(i + 1) % len(liste_melangee)]
-        for i in range(len(liste_melangee))
-    }
-
-
-tirage = generer_tirage(PARTICIPANTS, EVENEMENT)
-
-st.markdown(
-    f"<h1 class='festive-title'>{TITRE}</h1>", unsafe_allow_html=True
-)
-st.write(
-    "<p style='text-align:center; font-size:1.1rem; color:#4a4a4a;'>Trouve ton prénom, vérifie ta photo, et découvre qui sera ton Amigo Secreto ! 🤫</p>",
-    unsafe_allow_html=True,
-)
-
-prenom = st.selectbox(
-    "Choisis ton prénom :", ["-- Sélectionne ton prénom --"] + PARTICIPANTS
-)
-
-if prenom != "-- Sélectionne ton prénom --":
-    infos_perso = PARTICIPANTS_INFOS[prenom]
-    chemin_photo_perso = f"photos/{infos_perso['file']}"
-
-    st.markdown("<div class='card'>", unsafe_allow_html=True)
-    st.markdown(f"### C'est bien toi, {prenom} {infos_perso['emoji']} ?")
-
-    if os.path.exists(chemin_photo_perso):
-        st.image(chemin_photo_perso, width=180)
+def afficher_avatar(pseudo: str, largeur: int = 220) -> None:
+    """Affiche la photo du participant si présente dans photos/, sinon un émoji."""
+    chemin_photo = os.path.join(PHOTOS_DIR, f"{pseudo}.jpg")
+    if os.path.exists(chemin_photo):
+        st.image(chemin_photo, width=largeur)
     else:
         st.markdown(
-            f"<div style='font-size:5rem; text-align:center;'>{infos_perso['emoji']}</div>",
+            f"<div style='font-size: 72px; text-align: center;'>{EMOJIS.get(pseudo, '🎅')}</div>",
             unsafe_allow_html=True,
         )
 
-    if st.button("🎲 Tirer au sort mon Amigo Secreto !", type="primary"):
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-        suspense_messages = [
-            "✨ Mélange de la hotte du Père Noël...",
-            "🦌 Vérification de la liste des lutins...",
-            "🎁 Emballage du secret...",
-            "🔔 Ding dong ! C'est prêt !",
-        ]
 
-        for i, msg in enumerate(suspense_messages):
-            status_text.markdown(
-                f"<p style='text-align:center; font-weight:bold; color:#b71c1c;'>{msg}</p>",
-                unsafe_allow_html=True,
-            )
-            for j in range(25):
-                progress_bar.progress(i * 25 + j)
-                time.sleep(0.015)
+if "tirages" not in st.session_state:
+    st.session_state.tirages = generer_tirage(PARTICIPANTS, seed=2026)
 
-        status_text.empty()
-        progress_bar.empty()
+st.title("🎁 Amigo Secreto – Noël 2026")
+st.write("Trouve ton prénom, vérifie ta photo, et découvre qui sera ton Amigo Secreto ! 🎅")
 
-        destinataire = tirage[prenom]
-        infos_dest = PARTICIPANTS_INFOS[destinataire]
-        chemin_photo_dest = f"photos/{infos_dest['file']}"
+# Image d'accueil commune
+if os.path.exists(ACCUEIL_PATH):
+    st.image(ACCUEIL_PATH, use_container_width=True)
 
-        st.balloons()
-        st.snow()
+options_selection = ["— Choisis ton prénom —"] + PARTICIPANTS
+choix = st.selectbox("Choisis ton prénom :", options=options_selection, index=0)
 
-        st.markdown("<div class='dest-card'>", unsafe_allow_html=True)
+if choix != "— Choisis ton prénom —":
+    st.subheader(f"C'est bien toi, {choix} {EMOJIS.get(choix, '🎅')} ?")
+    afficher_avatar(choix, largeur=220)
+
+    if st.button("🎲 Tirer au sort mon Amigo Secreto !"):
+        with st.spinner("Mélange des lutins de Noël en cours..."):
+            time.sleep(0.8)
+        destinataire = st.session_state.tirages[choix]
         st.markdown(
-            "<h2>🎉 Tu es l'Amigo Secreto de :</h2>", unsafe_allow_html=True
-        )
-
-        if os.path.exists(chemin_photo_dest):
-            st.image(chemin_photo_dest, width=220)
-        else:
-            st.markdown(
-                f"<div style='font-size:6rem; text-align:center;'>{infos_dest['emoji']}</div>",
-                unsafe_allow_html=True,
-            )
-
-        st.markdown(
-            f"<h1 style='color:#f4a261; margin-top:10px;'>{destinataire} {infos_dest['emoji']}</h1>",
+            f"""
+            <div class="resultat-box">
+                <h3>🎄 Ton Amigo Secreto est :</h3>
+                <h2 style="color: #c62828;">{destinataire}</h2>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
-        st.markdown(
-            "<p style='font-style:italic; font-size:1.1rem;'>Chut ! Garde le secret bien au chaud jusqu'au 24 décembre au soir ! 🤫🎄</p>",
-            unsafe_allow_html=True,
-        )
-        st.markdown("</div>", unsafe_allow_html=True)
-
-    st.markdown("</div>", unsafe_allow_html=True)
+        afficher_avatar(destinataire, largeur=200)
