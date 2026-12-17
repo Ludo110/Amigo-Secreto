@@ -95,7 +95,7 @@ if "tirages" not in st.session_state:
     st.session_state.tirages = generer_tirage(PARTICIPANTS, seed=2026)
 
 st.title("🎁 Amigo Secreto – Noël 2026")
-st.write("Trouve ton prénom, vérifie ta photo, et découvre qui sera ton Amigo Secreto ! 🎅")
+st.write("Tire un nom au sort, tu fais un cadeau à cette personne, et garde le secret. À la distribution, à chacun de démasquer son bienfaiteur.")
 
 # Image d'accueil commune
 if os.path.exists(ACCUEIL_PATH):
